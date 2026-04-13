@@ -262,10 +262,10 @@ class MainWindow(wx.Frame):
     def on_open(self, e):
         dlg = wx.FileDialog(self, "Choose a file", '../data', '',
               "Point cloud files (*.asc)|*.asc|Model/marker files (*.csv)|*.csv",
-              wx.OPEN)
+              wx.FD_OPEN)
         #dlg = wx.FileDialog(self, "Choose a file", '../data', '',
         #      "Model files (*.csv)|*.csv|Point cloud files (*.asc)|*.asc",
-        #      wx.OPEN)
+        #      wx.FD_OPEN)
         if dlg.ShowModal() == wx.ID_OK:
             if sys.platform == 'win32':
                 self.SetCursor(wx.StockCursor(wx.CURSOR_WAIT))
@@ -310,7 +310,7 @@ class MainWindow(wx.Frame):
         fn = '%s.csv' % self.scene.get_active_polytube_model().name
         dlg = wx.FileDialog(self, "Choose a file", '', fn,
                             "Model file (*.csv)|*.csv",
-                            wx.SAVE | wx.OVERWRITE_PROMPT)
+                            wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
         if dlg.ShowModal() == wx.ID_OK:
             fn = os.path.join(dlg.GetDirectory(), dlg.GetFilename())
             ffn = dlg.GetFilename()
@@ -328,7 +328,7 @@ class MainWindow(wx.Frame):
         fn = '%s.asc' % self.scene.get_active_point_cloud().name
         dlg = wx.FileDialog(self, "Choose a file", '', fn,
                             "Point cloud file (*.asc)|*.asc",
-                            wx.SAVE | wx.OVERWRITE_PROMPT)
+                            wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
         if dlg.ShowModal() == wx.ID_OK:
             fn = os.path.join(dlg.GetDirectory(), dlg.GetFilename())
             ffn = dlg.GetFilename()
@@ -348,7 +348,7 @@ class MainWindow(wx.Frame):
               (self.scene.get_active_polytube_model().name, len(mms))
         dlg = wx.FileDialog(self, "Choose a file", '', fn,
                             "Marker file (*.csv)|*.csv",
-                            wx.SAVE | wx.OVERWRITE_PROMPT)
+                            wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
         if dlg.ShowModal() == wx.ID_OK:
             fn = os.path.join(dlg.GetDirectory(), dlg.GetFilename())
             ffn = dlg.GetFilename()
@@ -364,7 +364,7 @@ class MainWindow(wx.Frame):
         dlg = wx.FileDialog(self, "Choose a file", '', fn,
               "TIFF file (*.tiff)|*.tiff|EPS file (*.eps)|*.eps|" \
              "PNG file (*.png)|*.png|JPG file (*.jpg)|*.jpg",
-             wx.SAVE | wx.OVERWRITE_PROMPT)
+             wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
         if dlg.ShowModal() == wx.ID_OK:
             #fn, ext = os.path.splitext(os.path.join(dlg.GetDirectory(),
             #                                        dlg.GetFilename()))

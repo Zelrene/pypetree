@@ -28,7 +28,7 @@ class HashableArray(ndarray):
 
 
 def hround(h, n_decimals):
-   return harray(round_(h, n_decimals))
+   return harray(round(h, n_decimals))
 
 harray = HashableArray    
 
@@ -51,4 +51,4 @@ if __name__ == '__main__':
     #print s
 
     h = harray([0.12345, 0.12345])
-    print hround(h, 2)
+    print(hround(h, 2))

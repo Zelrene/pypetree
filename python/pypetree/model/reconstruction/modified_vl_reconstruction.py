@@ -9,6 +9,7 @@ from scipy.spatial import *
 from pypetree.model.tree_model import *
 from pypetree.model.point_cloud import dist
 from pypetree.utils import *
+import builtins
 
 
 class ModifiedVerroustLazarusReconstruction:
@@ -28,9 +29,9 @@ class ModifiedVerroustLazarusReconstruction:
                 if d == float('inf'): continue
                 self.N_full.add_edge(i, j, weight=d)
         avg_pts_min_dist /= len(self.N_full.nodes())
-        print 'Average min dist between points: %f (over %d edges)' % \
-              (avg_pts_min_dist, len(self.N_full.edges()))
-        print 'NN compute time: %f seconds' % (time.time() - start)
+        print( 'Average min dist between points: %f (over %d edges)' % \
+               (avg_pts_min_dist, len(self.N_full.edges())) )
+        print('NN compute time: %f seconds' % (time.time() - start))
         self.find_nn_connected_components()
 
     # KDTree.query_ball_tree impl (much slower!)
@@ -45,30 +46,41 @@ class ModifiedVerroustLazarusReconstruction:
                 if i == j: continue
                 d = dist(self.P[i], self.P[j])
                 self.N_full.add_edge(i, j, weight=d)
-        print time.time() - start
-        print len(self.N_full.edges())
+        print(time.time() - start)
+        print(len(self.N_full.edges()))
         self.find_nn_connected_components()
 
     def find_nn_connected_components(self):
         start = time.time()
-        conn_graphs = nx.connected_component_subgraphs(self.N_full)
-        self.N_components = [g for n, g in sorted([(len(g.nodes()), g)
-                                                   for g in conn_graphs],
-                                                   reverse=True)]
-        self.N = self.N_components[0] # biggest single component
-        print 'NN components compute time: %f seconds' % (time.time() - start)
+        
+        #conn_graphs = nx.connected_component_subgraphs(self.N_full)
+        conn_graphs = [self.N_full.subgraph(c).copy()
+               for c in nx.connected_components(self.N_full)]
+        
+        #self.N_components = [g for n, g in sorted([(len(g.nodes()), g)
+        #                                           for g in conn_graphs], reverse=True)]
+        #self.N = self.N_components[0] # biggest single component
+
+        # sort components by size only (avoid comparing Graph objects)
+        self.N_components = sorted(conn_graphs, key=lambda g: g.number_of_nodes(), reverse=True)
+        self.N = self.N_components[0]  # biggest single component
+
+        print('NN components compute time: %f seconds' % (time.time() - start))
 
     def get_connectivity_infos(self):
         return len(self.N_components), len(self.N), nx.density(self.N_full)
 
     def compute_shortest_paths(self, ydim):
         start = time.time()
-        self.source = self.N.nodes()[argmin(self.P[self.N.nodes(), ydim])]
-        self.shortest_paths = nx.single_source_dijkstra_path(self.N,
-                                                             self.source)
-        self.max_path_len = max(nx.single_source_dijkstra_path_length(self.N,
+        #self.source = self.N.nodes()[argmin(self.P[self.N.nodes(), ydim])]
+        #self.shortest_paths = nx.single_source_dijkstra_path(self.N, self.source)
+
+        nodes = list(self.N.nodes())          # materialize NodeView -> list of node ids
+        self.source = nodes[argmin(self.P[nodes, ydim])]
+        self.shortest_paths = nx.single_source_dijkstra_path(self.N, self.source)
+        self.max_path_len = builtins.max(nx.single_source_dijkstra_path_length(self.N,
                                                           self.source).values())
-        print 'G compute time: %f seconds' % (time.time() - start)
+        print('G compute time: %f seconds' % (time.time() - start))
 
     def compute_level_sets(self, n_levels=None, level_size=None,
                    dist_cap=float('inf'), min_connected_component_size=5):
@@ -82,9 +94,9 @@ class ModifiedVerroustLazarusReconstruction:
 
         assert n_levels or level_size
         if n_levels:
-            level_size = min(dist_cap, self.max_path_len) / n_levels
+            level_size = builtins.min(dist_cap, self.max_path_len) / n_levels
         else:
-            n_levels = int(round(min(dist_cap, self.max_path_len) / level_size))
+            n_levels = int(round(builtins.min(dist_cap, self.max_path_len) / level_size))
 
         for path in self.shortest_paths.values():
             if len(path) < 2: continue
@@ -116,7 +128,8 @@ class ModifiedVerroustLazarusReconstruction:
                 filtered_lev_idx += 1
             for level, points in filtered_ls.items():
                 N_level = self.N.subgraph(points)
-                components = nx.connected_component_subgraphs(N_level)
+                #components = nx.connected_component_subgraphs(N_level)
+                components = (N_level.subgraph(c).copy() for c in nx.connected_components(N_level))
                 for comp in components:
                     if len(comp.nodes()) < min_connected_component_size:
                         ls_recomputation_needed = True
@@ -137,7 +150,8 @@ class ModifiedVerroustLazarusReconstruction:
 
         for level, points in self.level_sets.items():
             N_level = self.N.subgraph(points)
-            components = nx.connected_component_subgraphs(N_level)
+            #components = nx.connected_component_subgraphs(N_level)
+            components = (N_level.subgraph(c).copy() for c in nx.connected_components(N_level))
             for comp in components:
                 assert len(comp.nodes()) >= min_connected_component_size
                 for i in comp.nodes():
@@ -157,9 +171,9 @@ class ModifiedVerroustLazarusReconstruction:
 
         for level in self.level_sets:
             if not self.level_start_points[level]:
-                print 'warning: level %d has no start points' % level
+                print('warning: level %d has no start points' % level)
 
-        print 'S compute time: %f seconds' % (time.time() - start)
+        print('S compute time: %f seconds' % (time.time() - start))
 
         return len(self.level_sets.keys())
 
@@ -178,18 +192,22 @@ class ModifiedVerroustLazarusReconstruction:
             segment_nodes_list = nx.connected_components(N_level_inter)
 
             self.level_to_graph[level] = N_level_inter
-            self.level_to_segment_graphs[level] = \
-              nx.connected_component_subgraphs(N_level_inter)
+            #self.level_to_segment_graphs[level] = nx.connected_component_subgraphs(N_level_inter)
+            self.level_to_segment_graphs[level] = [N_level_inter.subgraph(c).copy()
+                                       for c in nx.connected_components(N_level_inter)]
 
             for segment_nodes in segment_nodes_list:
-                segment_centroid = harray(mean(self.P[[segment_nodes]], axis=0))
+                #segment_centroid = harray(mean(self.P[[segment_nodes]], axis=0))
+                segment_nodes = list(segment_nodes)              # set -> list
+                segment_centroid = harray(mean(self.P[segment_nodes], axis=0))
+                
                 node = self.K.add_node(pos=segment_centroid,
                                       points=set(segment_nodes), level=level)
                 max_dist = float('-inf')
                 avg_dist = 0
                 for j in segment_nodes:
                     d = dist(segment_centroid, self.P[j])
-                    max_dist = max(max_dist, d)
+                    max_dist = builtins.max(max_dist, d)
                     avg_dist += d
                     self.K_to_P[node.id].append((j, d))
                     assert j not in self.P_to_K
@@ -224,7 +242,7 @@ class ModifiedVerroustLazarusReconstruction:
                     break
             #assert potential_k_parents
             if not potential_k_parents:
-                print "warning: couldn't find a parent for skeleton node %s" % k
+                print("warning: couldn't find a parent for skeleton node %s" % k)
                 continue
             k_parent = sorted(potential_k_parents)[0][1]
             self.K[k].parent = k_parent
@@ -275,14 +293,14 @@ class ModifiedVerroustLazarusReconstruction:
             #             # find point with max dist from source
             #             max_dist_pt = (float('-inf'), -1)
             #             for i in node['points']:
-            #                 max_dist_pt = max(max_dist_pt, (self.P_dist[i], i))
+            #                 max_dist_pt = builtins.max(max_dist_pt, (self.P_dist[i], i))
             #             self.K[k]['pos'] = self.P[max_dist_pt[1]]
 
             #         if node['parent'] is None:
             #             # find point with min dist from source
             #             min_dist_pt = (float('inf'), -1)
             #             for i in node['points']:
-            #                 min_dist_pt = min(min_dist_pt, (self.P_dist[i], i))
+            #                 min_dist_pt = builtins.min(min_dist_pt, (self.P_dist[i], i))
             #             self.K[k]['pos'] = self.P[min_dist_pt[1]]
 
     def prune_skeleton(self):
@@ -345,7 +363,7 @@ class ModifiedVerroustLazarusReconstruction:
                     if len(self.K[kj].children) > 1 or \
                         self.K[self.K[kj].parent].parent is None:
                         # flush segment
-                        avg_segment_radius = sum(segment.values()) / len(segment)
+                        avg_segment_radius = builtins.sum(segment.values()) / len(segment)
                         for kk in segment:
                             self.K[kk].radius = avg_segment_radius
                         segment = {}
@@ -355,7 +373,7 @@ class ModifiedVerroustLazarusReconstruction:
 
         # roots radius
 
-        #print 'roots: %s' % roots
+        #print('roots: %s' % roots)
         for ki in roots:
             #assert self.K[ki].get('radius', None) is None
             rad = 0

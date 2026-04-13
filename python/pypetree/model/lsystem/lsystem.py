@@ -1,6 +1,6 @@
 from pypetree.ui.world import PointCloud
 from pypetree.model.tree_model import *
-from turtle import *
+from pypetree.model.lsystem.turtle import Turtle
 import random as std_random
 import numpy.random as np_random
 
@@ -41,7 +41,7 @@ class LSystemTree:
         # build a tree structure
         self.K = TreeModel()
 
-        if USE_VPYTHON: print sequence
+        if USE_VPYTHON: print(sequence)
 
         for c in sequence:
 
@@ -137,7 +137,7 @@ class LSystemTree:
                 points.add(q)
         if add_source_point:
             points.add((0,-0.01,0))
-        self.P = vstack(points)
+        self.P = vstack(list(points))
 
         
 if __name__ == '__main__':

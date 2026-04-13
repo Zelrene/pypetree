@@ -22,13 +22,16 @@ def pbar(it, maxval=None, gauge=None):
 
             def __iter__(self):
                 return self
+            
+            def __next__(self):
+                return self.next()
 
             def next(self):
                 if self.i % self.inc == 0:
                     gauge.SetValue(self.i)
                     gauge.Update()
                 self.i += 1
-                return it.next()
+                return next(it) #it.next()
 
         return PbarGaugeIter()
 

@@ -13,7 +13,10 @@ def dist(p1, p2):
 
 # find the dimension with the largest span
 def guess_point_cloud_height_dimension(P):
-    return max([(max(P[:,dim]) - min(P[:,dim]), dim) for dim in [0,1,2]])[1]
+    #return max([(max(P[:,dim]) - min(P[:,dim]), dim) for dim in [0,1,2]])[1]
+    ranges = [(P[:, dim].max() - P[:, dim].min(), dim) for dim in (0, 1, 2)]
+    ranges.sort(key=lambda t: t[0], reverse=True)
+    return ranges[0][1]
 
 
 # see http://www.softsurfer.com/Archive/algorithm_0102/
@@ -44,16 +47,22 @@ class GeodesicClipping:
             for j, d in zip(row[1:], dists[i][1:]):
                 if d == float('inf'): continue
                 g.add_edge(i, j, weight=d)
-        conn_graphs = nx.connected_component_subgraphs(g)
-        self.N = sorted([(len(g.nodes()), g) for g in conn_graphs],
-                        reverse=True)[0][1]
-        self.source = self.N.nodes()[argmin(self.P[self.N.nodes(), ydim])]
+        
+        #conn_graphs = nx.connected_component_subgraphs(g)
+        conn_graphs = (g.subgraph(c).copy() for c in nx.connected_components(g))
+        
+        #self.N = sorted([(len(g.nodes()), g) for g in conn_graphs], reverse=True)[0][1]
+        self.N = sorted(conn_graphs, key=lambda sg: sg.number_of_nodes(), reverse=True)[0]
+        
+        #self.source = self.N.nodes()[argmin(self.P[self.N.nodes(), ydim])]
+        nodes = list(self.N.nodes())
+        self.source = nodes[argmin(self.P[nodes, ydim])]
 
     def clip(self, d):
         self.G = nx.single_source_dijkstra_path(self.N, self.source)
         g = nx.Graph()
         P = set()
-        print 'geodesic clipping..'
+        print('geodesic clipping..')
         for path in pbar(self.G.values()):
             if len(path) < 2: continue
             curr_dist = 0
@@ -65,7 +74,7 @@ class GeodesicClipping:
                     P.add(harray(self.P[path[p]]))
                 else:
                     break
-        return vstack(P)
+        return vstack(list(P))
 
     
 class QuantizedPointCloud():

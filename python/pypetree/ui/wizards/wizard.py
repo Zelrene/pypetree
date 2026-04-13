@@ -104,8 +104,8 @@ class WizardPage(wx.Panel):
         self.sizer = wx.BoxSizer(wx.VERTICAL)
         title = wx.StaticText(self, wx.ID_ANY, title)
         title.SetFont(wx.Font(12, wx.SWISS, wx.NORMAL, wx.BOLD))
-        self.sizer.AddWindow(title, 0, wx.ALIGN_LEFT|wx.ALL, 10)
-        self.sizer.AddWindow(wx.StaticLine(self, wx.ID_ANY), 0,
+        self.sizer.Add(title, 0, wx.ALIGN_LEFT|wx.ALL, 10)
+        self.sizer.Add(wx.StaticLine(self, wx.ID_ANY), 0,
                              wx.EXPAND|wx.ALL, 5)
         self.SetSizer(self.sizer)
 

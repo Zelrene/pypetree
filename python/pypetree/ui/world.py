@@ -1,5 +1,5 @@
 from __future__ import division
-import vtk, wx, argparse, json, cPickle, os.path, re
+import vtk, wx, argparse, json, pickle, os.path, re
 from numpy import *
 from collections import defaultdict
 from pypetree.model.point_cloud import *
@@ -290,9 +290,9 @@ class Scene:
             exporter.Write()
         # elif ext.lower() in ['.png', '.tiff', '.jpg']:
         #     win_to_img_filter = vtk.vtkWindowToImageFilter()
-        #     win_to_img_filter.SetInput(self.frame.ren_win)
+        #     win_to_img_filter.SetInputData(self.frame.ren_win)
         #     #win_to_img_filter.SetMagnification(3)
-        #     #win_to_img_filter.SetInputBufferTypeToRGBA()
+        #     #win_to_img_filter.SetInputDataBufferTypeToRGBA()
         ##         also record the alpha (transparency) channel
         #     win_to_img_filter.Update()
         #     if ext.lower() == '.png':
@@ -302,7 +302,7 @@ class Scene:
         #     elif ext.lower() == '.tiff':
         #         writer = vtk.vtkTIFFWriter()
         #     writer.SetFileName(fn + ext)
-        #     writer.SetInputConnection(win_to_img_filter.GetOutputPort())
+        #     writer.SetInputDataConnection(win_to_img_filter.GetOutputPort())
         #     writer.Write()
         # else:
         #     raise Exception('unknown file type (%s)' % ext)
@@ -340,7 +340,7 @@ class PointCloud:
         if USING_VTK6:
             self.mapper.SetInputData(self.polydata)
         else:
-            self.mapper.SetInput(self.polydata)
+            self.mapper.SetInputData(self.polydata)
         self.actor = vtk.vtkActor()
         self.actor.SetMapper(self.mapper)
         self.actor.SetPickable(False) # not sure if this is needed
@@ -384,7 +384,7 @@ class ArticulationSphere:
         if USING_VTK6:
             self.mapper.SetInputConnection(self.src.GetOutputPort())
         else:
-            self.mapper.SetInput(self.src.GetOutput())
+            self.mapper.SetInputData(self.src.GetOutput())
         self.actor = vtk.vtkActor()
         self.actor.SetMapper(self.mapper)
         self.color = color # base color name
@@ -430,8 +430,8 @@ class ArticulationSphere:
             enclosed_pts.SetInputData(self.scene.get_active_point_cloud().polydata)
             enclosed_pts.SetSurfaceConnection(transform_filter.GetOutputPort())
         else:
-            enclosed_pts.SetInput(self.scene.get_active_point_cloud().polydata)
-            enclosed_pts.SetSurface(transform_filter.GetOutput())
+            enclosed_pts.SetInputData(self.scene.get_active_point_cloud().polydata)
+            enclosed_pts.SetSurfaceData(transform_filter.GetOutput())
         enclosed_pts.Update()
         inside_arr = enclosed_pts.GetOutput().GetPointData().\
           GetArray('SelectedPoints')
@@ -601,7 +601,7 @@ class PolytubeModel:
         if USING_VTK6:
             self.tubes.SetInputData(self.polydata)
         else:
-            self.tubes.SetInput(self.polydata)
+            self.tubes.SetInputData(self.polydata)
         self.tubes.SetVaryRadiusToVaryRadiusByAbsoluteScalar()
         self.tubes.CappingOn()
         self.mapper = vtk.vtkPolyDataMapper()
@@ -609,12 +609,12 @@ class PolytubeModel:
             if USING_VTK6:
                 self.mapper.SetInputConnection(self.tubes.GetOutputPort())
             else:
-                self.mapper.SetInput(self.tubes.GetOutput())
+                self.mapper.SetInputData(self.tubes.GetOutput())
         else:
             if USING_VTK6:
                 self.mapper.SetInputData(self.polydata)
             else:
-                self.mapper.SetInput(self.polydata)
+                self.mapper.SetInputData(self.polydata)
         self.mapper.ScalarVisibilityOn()
         self.mapper.SetScalarModeToUsePointFieldData()
         self.mapper.SelectColorArray('colors')
@@ -627,9 +627,9 @@ class PolytubeModel:
     def set_volume(self, b):
         self.show_volume = b
         if b:
-            self.mapper.SetInput(self.tubes.GetOutput())
+            self.mapper.SetInputData(self.tubes.GetOutput())
         else:
-            self.mapper.SetInput(self.polydata)
+            self.mapper.SetInputData(self.polydata)
         self.frame.ren_win.Render()
 
     def set_visible(self, b):
@@ -839,7 +839,7 @@ class VoxelModel:
     #     for q in V:
     #         grid.SetScalarComponentFromFloat(q[0], q[1], q[2], 0, 1)
     #     surface = vtk.vtkDiscreteMarchingCubes()
-    #     surface.SetInput(grid)
+    #     surface.SetInputData(grid)
     #     surface.ComputeScalarsOff()
     #     surface.SetValue(0, 1)
     #     mapper = vtk.vtkPolyDataMapper()
@@ -876,7 +876,7 @@ class VoxelModel:
             grid.InsertNextCell(vx.GetCellType(), vx.GetPointIds())
         grid.SetPoints(pts)
         mapper = vtk.vtkDataSetMapper()
-        mapper.SetInput(grid)
+        mapper.SetInputData(grid)
         self.actor = vtk.vtkActor()
         self.actor.SetMapper(mapper)
         #self.actor.GetProperty().SetDiffuseColor(*name_to_rgb_float(color))
@@ -888,10 +888,10 @@ class VoxelModel:
         self.scene = scene
         self.frame = scene.frame
         delaunay = vtk.vtkDelaunay3D()
-        delaunay.SetInput(self.scene.get_active_point_cloud().polydata)
+        delaunay.SetInputData(self.scene.get_active_point_cloud().polydata)
         delaunay.SetAlpha(V.bin_size)
         mapper = vtk.vtkDataSetMapper()
-        mapper.SetInput(delaunay.GetOutput())
+        mapper.SetInputData(delaunay.GetOutput())
         self.actor = vtk.vtkActor()
         self.actor.SetMapper(mapper)
         self.actor.GetProperty().SetColor(*name_to_rgb_float(color))

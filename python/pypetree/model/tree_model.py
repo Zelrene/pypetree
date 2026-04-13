@@ -1,6 +1,7 @@
 from copy import deepcopy
 from pypetree.utils.hashable_numpy_array import *
 from pypetree.model.point_cloud import *
+import builtins
 
 
 class TreeNode:
@@ -41,7 +42,7 @@ class TreeModel(dict):
         self[self.k_idx] = node
         self.pos_to_k[pos] = self.k_idx
         self.k_idx += 1
-        if level is not None: self.max_level = max(level, self.max_level)
+        if level is not None: self.max_level = builtins.max(level, self.max_level)
         return node
 
     def get_or_add_node_at_pos(self, pos):
@@ -94,7 +95,7 @@ class TreeModel(dict):
         return visited
 
     def remove_orphan_nodes(self):
-        for k, node in deepcopy(self.items()):
+        for k, node in list(self.items()):
             if node.parent is None and not node.children:
                 del self[k]
 
@@ -142,7 +143,7 @@ class TreeModel(dict):
 
         def visit_upward(k, level):
             self[k].level = level
-            self.max_level = max(level, self.max_level)
+            self.max_level = builtins.max(level, self.max_level)
             for k in self[k].children:
                 visit_upward(k, level + 1)
 
@@ -167,7 +168,7 @@ class TreeModel(dict):
             radius = self[k].radius + ((self[self[k].parent].radius -
                                                        self[k].radius) * d)
             candidates.append((dist(p, q), q, radius, k))
-        return min(candidates)[1:] # discard distance
+        return builtins.min(candidates)[1:] # discard distance
 
     def find_interpolated_measurement_markers(self, mm_user_spheres, n_markers):
         # (1) find total length
@@ -251,15 +252,15 @@ class TreeModel(dict):
         for k, parent in parents.items():
             self[parent].children.add(k)
         f.close()
-        print 'size of smallest segment: %f' % self.get_size_of_smallest_segment()
+        print('size of smallest segment: %f' % self.get_size_of_smallest_segment())
 
     def get_dimensions(self):
         low = array((float('inf'), float('inf'), float('inf')))
         hi = array((float('-inf'), float('-inf'), float('-inf')))
         for k, node in self.items():
             for i in range(3):
-                low[i] = min(low[i], node.pos[i])
-                hi[i] = max(hi[i], node.pos[i])
+                low[i] = builtins.min(low[i], node.pos[i])
+                hi[i] = builtins.max(hi[i], node.pos[i])
         return hi - low
 
     def get_surface(self):
@@ -281,5 +282,5 @@ class TreeModel(dict):
         min_size = float('inf')
         for node in self.values():
             if node.parent is None: continue
-            min_size = min(min_size, dist(node.pos, self[node.parent].pos))
+            min_size = builtins.min(min_size, dist(node.pos, self[node.parent].pos))
         return min_size
