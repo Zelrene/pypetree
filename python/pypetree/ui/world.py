@@ -420,19 +420,32 @@ class ArticulationSphere:
     def select_point_cloud(self):
         if not self.scene.get_active_point_cloud(): return
         self.unselect_point_cloud()
+
         transform = vtk.vtkTransform()
         transform.SetMatrix(self.actor.GetMatrix())
+
         transform_filter = vtk.vtkTransformPolyDataFilter()
         transform_filter.SetInputConnection(self.src.GetOutputPort())
         transform_filter.SetTransform(transform)
+        
+        transform_filter.Update()
+        surface = transform_filter.GetOutput()
+        if surface is None or surface.GetNumberOfCells() == 0:
+            # Nothing to enclose with → skip selection (prevents vtkStaticCellLocator error)
+            print("select_point_cloud: surface has 0 cells; skipping enclosed-points test")
+            return
+        
         enclosed_pts = vtk.vtkSelectEnclosedPoints()
+        enclosed_pts.SetInputData(self.scene.get_active_point_cloud().polydata)
+        
         if USING_VTK6:
-            enclosed_pts.SetInputData(self.scene.get_active_point_cloud().polydata)
             enclosed_pts.SetSurfaceConnection(transform_filter.GetOutputPort())
         else:
-            enclosed_pts.SetInputData(self.scene.get_active_point_cloud().polydata)
-            enclosed_pts.SetSurfaceData(transform_filter.GetOutput())
+            #enclosed_pts.SetSurfaceData(transform_filter.GetOutput())
+            enclosed_pts.SetSurfaceData(surface)
+        
         enclosed_pts.Update()
+        
         inside_arr = enclosed_pts.GetOutput().GetPointData().\
           GetArray('SelectedPoints')
         self.selected_pts = []
